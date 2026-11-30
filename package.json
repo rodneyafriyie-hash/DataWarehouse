@@ -1,0 +1,19 @@
+{
+  "name": "rockshell-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rockshell ledger dashboard migrated for Node.js runtime",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check db/warehouse.js && node pages/test_ledger_adapter.mjs",
+    "lint": "node --check server.js && node --check db/warehouse.js && node --check public/app.js && node --check pages/public/app.js && node --check pages/functions/api/ledger_adapter.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
