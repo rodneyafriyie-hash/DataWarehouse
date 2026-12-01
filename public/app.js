@@ -147,9 +147,6 @@
       },
     });
 
-    const p005 = VIEW_DATA.predictive.find((p) => p.project_id === 'P005') || VIEW_DATA.predictive[0];
-    $('execAlertText').innerHTML = `<strong>${esc(p005.project_id)} (${p005.pct_used}% used):</strong> Burns ${ghs(p005.monthly_burn_rate_ghs)}/mo (~<strong>${p005.est_months_remaining} months</strong> left). <strong>Action:</strong> ${esc(p005.prescriptive_action)}`;
-
     renderTable('execProjectsTable', [
       { h: 'Project', f: (r) => `${r.project_id} ${r.project_name}` },
       { h: 'Type', k: 'project_type' },
@@ -272,17 +269,15 @@
   function renderProjectManager() {
     const code = $('pmProjectSelect').value || 'P005';
     const summary = VIEW_DATA.exec_summary.find((p) => p.project_id === code);
-    const pred = VIEW_DATA.predictive.find((p) => p.project_id === code);
     const txnsDesc = VIEW_DATA.pm_rows.filter((r) => r.project_code === code);
     const txnsAsc = txnsDesc.slice().reverse();
 
     $('pmSpent').textContent = ghs(summary.spent_ghs);
-    $('pmBurnNote').textContent = `${summary.expense_lines} lines · ${ghs(pred.monthly_burn_rate_ghs)}/mo`;
+    $('pmLinesNote').textContent = `${summary.expense_lines} expense lines`;
     $('pmRemaining').textContent = ghs(summary.remaining_ghs);
-    $('pmRunwayNote').textContent = `~${pred.est_months_remaining} months runway`;
     $('pmPctUsed').textContent = `${Number(summary.pct_used).toFixed(1)}%`;
     $('pmStatusPill').innerHTML = statusBadge(summary.status);
-    $('pmActionNote').textContent = pred.prescriptive_action;
+    $('pmBudgetNote').textContent = `of ${ghs(summary.approved_budget_ghs)} budget`;
     $('pmSqlFoot').textContent = `Filter: project_code = '${code}' · vw_pm_project`;
 
     makeChart('pmRunningChart', {
@@ -370,87 +365,6 @@
     ], txnsDesc.slice(0, 15));
   }
 
-  async function refreshOlap() {
-    const params = new URLSearchParams({
-      location: $('olapLocation').value,
-      project_type: $('olapType').value,
-      category: $('olapCategory').value,
-      quarter: $('olapQuarter').value,
-      granularity: $('olapGranularity').value,
-      group_by: $('olapGroupBy').value,
-    });
-    const r = await fetch(`/api/olap?${params.toString()}`);
-    const data = await r.json();
-    if (!r.ok) return;
-
-    $('olapSummaryLine').textContent = `${data.summary.expense_lines} lines · ${data.summary.project_count} project(s) · ${ghs(data.summary.actual_cost_ghs)}`;
-
-    makeChart('olapTimeChart', {
-      type: 'bar',
-      data: {
-        labels: data.timeSeries.map((t) => t.time_bucket),
-        datasets: [{
-          data: data.timeSeries.map((t) => t.actual_cost_ghs),
-          backgroundColor: NAVY,
-          borderRadius: 4,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${ghs(c.parsed.y)}` } } },
-        scales: {
-          y: { beginAtZero: true, ticks: { callback: (v) => `GH₵${Math.round(v / 1000)}k` }, grid: { color: '#eee8de' }, border: { display: false } },
-          x: { grid: { display: false }, border: { display: false } },
-        },
-      },
-    });
-
-    makeChart('olapDimChart', {
-      type: 'bar',
-      data: {
-        labels: data.breakdown.map((b) => b.group_label),
-        datasets: [{
-          data: data.breakdown.map((b) => b.actual_cost_ghs),
-          backgroundColor: SLATE,
-          borderRadius: 4,
-        }],
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${ghs(c.parsed.x)}` } } },
-        scales: {
-          x: { beginAtZero: true, ticks: { callback: (v) => `GH₵${Math.round(v / 1000)}k` }, grid: { color: '#eee8de' }, border: { display: false } },
-          y: { grid: { display: false }, border: { display: false } },
-        },
-      },
-    });
-
-    renderTable('olapTxnTable', [
-      { h: 'Txn ID', k: 'transaction_id' },
-      { h: 'Date', k: 'expense_date' },
-      { h: 'Qtr', num: true, f: (x) => `Q${x.quarter}` },
-      { h: 'Project', f: (x) => `${x.project_id} (${x.location})` },
-      { h: 'Type', k: 'project_type' },
-      { h: 'Category', k: 'category_name' },
-      { h: 'Amount', num: true, f: (x) => ghs(x.amount_ghs) },
-    ], data.transactions);
-  }
-
-  function renderPredictiveTable() {
-    renderTable('predictiveTable', [
-      { h: 'Project', f: (r) => `${r.project_id} ${r.project_name}` },
-      { h: '% Used', num: true, f: (r) => `${Number(r.pct_used).toFixed(1)}%` },
-      { h: 'Burn / mo', num: true, f: (r) => ghs(r.monthly_burn_rate_ghs) },
-      { h: 'Runway', num: true, f: (r) => `${r.est_months_remaining} mo` },
-      { h: 'Top driver', f: (r) => `${r.top_category} (${ghs(r.top_category_spend_ghs)})` },
-      { h: 'Status', html: (r) => statusBadge(r.risk) },
-      { h: 'Action', k: 'prescriptive_action' },
-    ], VIEW_DATA.predictive);
-  }
-
   function switchTab(name) {
     document.querySelectorAll('.tab').forEach((btn) => {
       const active = btn.dataset.tab === name;
@@ -460,7 +374,6 @@
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       panel.classList.toggle('hidden', panel.id !== `tab-${name}`);
     });
-    if (name === 'olap') refreshOlap();
   }
 
   async function loadAll(forceRefresh = false) {
@@ -483,7 +396,6 @@
       renderExecutive();
       renderFinance();
       renderProjectManager();
-      renderPredictiveTable();
       switchTab('exec');
 
       $('footer').textContent = `${data._source === 'live' ? 'Live Supabase' : 'Local warehouse'} · ${data.table_counts.fact_project_cost} expenses · ${data.table_counts.dim_project} projects · Synthetic data`;
@@ -501,34 +413,6 @@
   $('finSearch').addEventListener('input', renderFinanceDetail);
   $('exportCsvBtn').addEventListener('click', exportFinanceCsv);
   $('pmProjectSelect').addEventListener('change', renderProjectManager);
-
-  ['olapLocation', 'olapType', 'olapCategory', 'olapQuarter', 'olapGranularity', 'olapGroupBy'].forEach((id) => {
-    $(id).addEventListener('change', refreshOlap);
-  });
-
-  document.querySelectorAll('.olap-presets [data-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const p = btn.dataset.preset;
-      $('olapLocation').value = '';
-      $('olapType').value = '';
-      $('olapCategory').value = '';
-      $('olapQuarter').value = '';
-      $('olapGranularity').value = 'month';
-      $('olapGroupBy').value = 'project';
-      if (p === 'accra') {
-        $('olapLocation').value = 'Accra';
-      } else if (p === 'takoradi_q3') {
-        $('olapLocation').value = 'Takoradi';
-        $('olapType').value = 'Infrastructure';
-        $('olapCategory').value = 'Equipment';
-        $('olapQuarter').value = '3';
-      } else if (p === 'rollup_q') {
-        $('olapGranularity').value = 'quarter';
-        $('olapGroupBy').value = 'project_type';
-      }
-      refreshOlap();
-    });
-  });
 
   Chart.defaults.font.family = '"Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif';
   Chart.defaults.font.size = 13;
