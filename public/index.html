@@ -5,163 +5,220 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rockshell ledger</title>
 <meta name="description" content="Coursework prototype. Approved budget and recorded spending from the project ledger. Synthetic data. Not profit or percent complete.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23fbf9f6' stroke='%23243e5c'/><text x='32' y='42' font-size='28' text-anchor='middle' fill='%23243e5c' font-family='Arial' font-weight='700'>R</text></svg>">
+<meta property="og:title" content="Rockshell ledger">
+<meta property="og:description" content="Coursework prototype. Approved budget and recorded spending from the project ledger. Synthetic data. Not profit or percent complete.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23ffffff' stroke='%231e3a5f' stroke-width='3'/><text x='32' y='42' font-size='28' text-anchor='middle' fill='%231e3a5f' font-family='Arial' font-weight='700'>R</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to dashboard</a>
-<header class="top">
-  <p class="kicker">Synthetic coursework data</p>
-  <h1>Rockshell ledger · role views</h1>
-  <p class="lead"><code>fact_project_cost</code> only · 12 projects · one warehouse, three views.</p>
-  <div class="status-row">
-    <span class="status-pill"><span class="dot"></span><span id="statusText">Connected to rockshell warehouse</span></span>
-    <span class="sync-text" id="syncText">Syncing...</span>
-    <button type="button" class="btn-outline" id="refreshBtn">Refresh</button>
+<a class="skip" href="#main">Skip to strategic dashboard</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <span class="brand">Rockshell Strategic Warehouse</span>
+    <nav class="nav-tabs" role="tablist" aria-label="Strategic views">
+      <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="overview">Portfolio Overview</button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="segments">Location &amp; Type</button>
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="trends">Trends &amp; Cost Drivers</button>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="btn-primary" id="refreshBtn">Refresh Data</button>
+    </div>
   </div>
-  <nav class="tabs" role="tablist" aria-label="Dashboard views">
-    <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="exec">Executive</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="finance">Finance</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="pm">Project Manager</button>
-  </nav>
 </header>
 
-<main id="main">
-  <p id="loading" class="loading" role="status">Loading warehouse views...</p>
+<main id="main" class="container">
+  <section class="toolbar-section" aria-label="Portfolio filters and context">
+    <div class="meta-line">
+      <span id="statusText">Connecting to Supabase warehouse</span>
+      <span aria-hidden="true">·</span>
+      <span id="scopeSummary">2025 Portfolio</span>
+      <span aria-hidden="true">·</span>
+      <span id="syncText">Syncing</span>
+      <span aria-hidden="true">·</span>
+      <span>Synthetic coursework data</span>
+    </div>
+    <div class="filter-controls">
+      <label class="filter-field">
+        <span>Period</span>
+        <select id="filterQuarter">
+          <option value="">All 2025 (Q1–Q4)</option>
+          <option value="1">Q1 (Jan–Mar)</option>
+          <option value="2">Q2 (Apr–Jun)</option>
+          <option value="3">Q3 (Jul–Sep)</option>
+          <option value="4">Q4 (Oct–Dec)</option>
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Location</span>
+        <select id="filterLocation">
+          <option value="">All Locations</option>
+          <option value="Accra">Accra</option>
+          <option value="Kumasi">Kumasi</option>
+          <option value="Takoradi">Takoradi</option>
+          <option value="Tema">Tema</option>
+        </select>
+      </label>
+      <label class="filter-field">
+        <span>Project Type</span>
+        <select id="filterType">
+          <option value="">All Project Types</option>
+          <option value="Infrastructure">Infrastructure</option>
+          <option value="Commercial">Commercial</option>
+          <option value="Residential">Residential</option>
+        </select>
+      </label>
+      <button type="button" class="btn-secondary hidden" id="resetFiltersBtn">Reset Filters</button>
+    </div>
+  </section>
+
+  <p id="loading" class="loading" role="status">Loading strategic portfolio metrics...</p>
   <div id="error" class="error hidden" role="alert"></div>
 
-  <!-- TAB 1: EXECUTIVE -->
-  <section id="tab-exec" class="tab-panel hidden" aria-label="Executive view">
-    <p class="source-line">View: <code>rockshell.vw_exec_summary</code></p>
-    <section class="metrics cols-4">
-      <article class="card">
-        <h2>Total spend</h2>
-        <p class="figure" id="execSpend"></p>
-        <p class="note">2025 actuals</p>
+  <!-- TAB 1: PORTFOLIO OVERVIEW -->
+  <section id="tab-overview" class="tab-panel hidden" aria-label="Portfolio Overview">
+    <div class="kpi-grid cols-4">
+      <article class="card kpi-card">
+        <h2>Total Approved Budget</h2>
+        <p class="kpi-value" id="kpiBudget"></p>
+        <p class="kpi-note" id="kpiBudgetNote"></p>
       </article>
-      <article class="card">
-        <h2>Total budget</h2>
-        <p class="figure" id="execBudget"></p>
-        <p class="note" id="execBudgetNote">12 projects</p>
+      <article class="card kpi-card">
+        <h2>Total Expenditure</h2>
+        <p class="kpi-value" id="kpiSpend"></p>
+        <p class="kpi-note" id="kpiSpendNote"></p>
       </article>
-      <article class="card">
-        <h2>Budget used</h2>
-        <p class="figure" id="execPct"></p>
-        <p class="note">Spend ÷ budget</p>
+      <article class="card kpi-card">
+        <h2>Budget Utilization</h2>
+        <p class="kpi-value" id="kpiPct"></p>
+        <p class="kpi-note" id="kpiRemainingNote"></p>
       </article>
-      <article class="card">
-        <h2>Projects at risk</h2>
-        <p class="figure small-fig" id="execRisk"></p>
-        <p class="note">Risk &gt;80% · Watch 50–80%</p>
+      <article class="card kpi-card">
+        <h2>Portfolio Risk Status</h2>
+        <p class="kpi-value kpi-value-sm" id="kpiRisk"></p>
+        <p class="kpi-note">Watch 50–80% · At risk &gt;80%</p>
       </article>
-    </section>
+    </div>
 
-    <div class="split-2">
+    <div class="grid-2">
       <section class="card">
-        <h2>Budget used by project</h2>
-        <p class="note">On track &lt;50% · Watch 50–80% · At risk &gt;80%</p>
-        <div class="chart mid"><canvas id="execPctChart"></canvas></div>
+        <div class="card-head">
+          <h2>Budget Utilization by Project (%)</h2>
+          <p class="card-sub">Ranked highest utilization first to prioritize executive intervention</p>
+        </div>
+        <div class="chart-box tall"><canvas id="chartProjectPct"></canvas></div>
       </section>
       <section class="card">
-        <h2>Monthly spend trend</h2>
-        <p class="keyline"><span class="swatch spent"></span>Monthly <span class="swatch watch"></span>Cumulative</p>
-        <div class="chart mid"><canvas id="execTrendChart"></canvas></div>
+        <div class="card-head">
+          <h2>Approved Budget vs. Actual Expenditure</h2>
+          <p class="card-sub">Portfolio capital allocation compared with recorded spend</p>
+        </div>
+        <div class="chart-box tall"><canvas id="chartBudgetVsActual"></canvas></div>
       </section>
     </div>
 
     <section class="card">
-      <h2>All projects</h2>
-      <div class="table-wrap">
-        <table id="execProjectsTable"></table>
+      <div class="card-head row-between">
+        <div>
+          <h2>Strategic Project Portfolio Performance</h2>
+          <p class="card-sub">Derived from <code>vw_strategic_by_project</code> · Budget counted once per project</p>
+        </div>
+        <button type="button" class="btn-secondary" id="exportSummaryBtn">Download Summary CSV</button>
       </div>
-      <p class="sql-foot">Views: <code>vw_exec_summary</code> · <code>vw_exec_kpis</code> · <code>vw_exec_monthly_trend</code></p>
+      <div class="table-wrap">
+        <table id="tableProjects"></table>
+      </div>
     </section>
   </section>
 
-  <!-- TAB 2: FINANCE -->
-  <section id="tab-finance" class="tab-panel hidden" aria-label="Finance view">
-    <p class="source-line">View: <code>rockshell.vw_finance_category_month</code></p>
-    <section class="card">
-      <h2>Spend by category &amp; month</h2>
-      <p class="keyline" id="finLegend"></p>
-      <div class="chart mid"><canvas id="finStackChart"></canvas></div>
-      <div class="table-wrap">
-        <table id="finMatrixTable"></table>
-      </div>
-      <p class="sql-foot">GH₵ rounded · <code>vw_finance_category_month</code></p>
+  <!-- TAB 2: LOCATION & PROJECT TYPE -->
+  <section id="tab-segments" class="tab-panel hidden" aria-label="Location and Project Type Analysis">
+    <section class="card insight-strip">
+      <h2>Executive Segment Summary</h2>
+      <p id="segmentTakeaway" class="insight-text"></p>
     </section>
 
-    <section class="card">
-      <h2>Expense detail</h2>
-      <div class="toolbar">
-        <input type="search" id="finSearch" placeholder="Search ID, project, category..." aria-label="Filter expense detail">
-        <button type="button" class="btn-outline" id="exportCsvBtn">Export CSV</button>
-        <span class="note" id="finDetailSummary"></span>
-      </div>
-      <div class="table-wrap">
-        <table id="finDetailTable"></table>
-      </div>
-      <p class="sql-foot" id="finDetailFoot"></p>
-    </section>
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2>Budget vs. Expenditure by Location</h2>
+          <p class="card-sub">Regional capital distribution across Accra, Takoradi, Kumasi, and Tema</p>
+        </div>
+        <div class="chart-box mid"><canvas id="chartLocation"></canvas></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>Performance by Project Type</h2>
+          <p class="card-sub">Infrastructure vs. Commercial vs. Residential spending &amp; utilization</p>
+        </div>
+        <div class="chart-box mid"><canvas id="chartType"></canvas></div>
+      </section>
+    </div>
 
-    <section class="card">
-      <h2>Rejected rows (last ETL run)</h2>
-      <div class="table-wrap">
-        <table id="finRejectsTable"></table>
-      </div>
-      <p class="sql-foot">Blocked before warehouse load · <code>vw_finance_rejects</code></p>
-    </section>
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <h2>Regional Portfolio Breakdown</h2>
+          <p class="card-sub">View: <code>vw_strategic_by_location</code></p>
+        </div>
+        <div class="table-wrap">
+          <table id="tableLocation"></table>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>Project Type Breakdown</h2>
+          <p class="card-sub">View: <code>vw_strategic_by_type</code></p>
+        </div>
+        <div class="table-wrap">
+          <table id="tableType"></table>
+        </div>
+      </section>
+    </div>
   </section>
 
-  <!-- TAB 3: PROJECT MANAGER -->
-  <section id="tab-pm" class="tab-panel hidden" aria-label="Project Manager view">
-    <p class="source-line">View: <code>rockshell.vw_pm_project</code></p>
-    <div class="filterbar">
-      <label for="pmProjectSelect">Project</label>
-      <select id="pmProjectSelect"></select>
-    </div>
-
-    <section class="metrics cols-3">
-      <article class="card">
-        <h2>Spent so far</h2>
-        <p class="figure" id="pmSpent"></p>
-        <p class="note" id="pmLinesNote"></p>
-      </article>
-      <article class="card">
-        <h2>Remaining budget</h2>
-        <p class="figure" id="pmRemaining"></p>
-        <p class="note">Budget minus spend</p>
-      </article>
-      <article class="card">
-        <h2>Budget used</h2>
-        <p class="figure-inline"><span id="pmPctUsed"></span> <span id="pmStatusPill"></span></p>
-        <p class="note" id="pmBudgetNote"></p>
-      </article>
-    </section>
-
-    <div class="split-2">
+  <!-- TAB 3: TRENDS & COST DRIVERS -->
+  <section id="tab-trends" class="tab-panel hidden" aria-label="Trends and Cost Optimization">
+    <div class="grid-2">
       <section class="card">
-        <h2>Running total vs. budget</h2>
-        <p class="keyline"><span class="swatch line-navy"></span>Running total <span class="swatch line-red"></span>Approved budget</p>
-        <div class="chart mid"><canvas id="pmRunningChart"></canvas></div>
+        <div class="card-head row-between">
+          <div>
+            <h2>Expenditure Pace &amp; Cumulative Trend</h2>
+            <p class="card-sub" id="trendSub">Quarterly roll-up across 2025</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Time granularity">
+            <button type="button" class="seg-btn active" data-granularity="quarter">Quarterly</button>
+            <button type="button" class="seg-btn" data-granularity="month">Monthly</button>
+          </div>
+        </div>
+        <div class="chart-box mid"><canvas id="chartTimeTrend"></canvas></div>
       </section>
+
       <section class="card">
-        <h2>By cost category</h2>
-        <div class="chart mid"><canvas id="pmCatChart"></canvas></div>
+        <div class="card-head">
+          <h2>Cost Category Concentration</h2>
+          <p class="card-sub">Top expenditure drivers for cost optimization</p>
+        </div>
+        <div class="chart-box mid"><canvas id="chartCategories"></canvas></div>
       </section>
     </div>
 
     <section class="card">
-      <h2>Recent expenses</h2>
-      <div class="table-wrap">
-        <table id="pmRecentTable"></table>
+      <div class="card-head">
+        <h2>Cost Optimization &amp; Category Drivers</h2>
+        <p class="card-sub">View: <code>vw_strategic_cost_drivers</code> · Identifies primary spending categories for vendor review</p>
       </div>
-      <p class="sql-foot" id="pmSqlFoot"></p>
+      <div class="table-wrap">
+        <table id="tableCategories"></table>
+      </div>
     </section>
   </section>
 </main>
 
-<footer id="footer"></footer>
+<footer class="site-footer" id="footer"></footer>
 <script src="/chart.js"></script>
 <script src="/app.js"></script>
 </body>

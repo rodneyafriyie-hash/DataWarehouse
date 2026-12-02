@@ -1,61 +1,184 @@
-# Rockshell Data Warehouse — Group Presentation & Live Demo Guide
+# Rockshell Strategic Data Warehouse — Group Study & Brief Presentation Guide
 
-Use this guide alongside `Rockshell_Final_Live_Presentation.pptx` (and its PDF export). It maps each slide to your group's speakers and covers the four items Dr. Assyne requested (**Star schema**, **Architecture**, **Sources**, and **Queries sent to the database**).
-
----
-
-## Pre-Presentation Checklist (2 Minutes Before Presenting)
-
-Open **two browser tabs** before your turn:
-1. **Tab 1 — Live Web Dashboard** (showing **Executive**, **Finance**, and **Project Manager** views connected to live Supabase).
-2. **Tab 2 — Supabase SQL Editor** (project `kthdkdbrokrcokngnfpy`), with `SQL_New/4_Checks_and_Reports/06_role_views.sql` and `05a_budget_vs_actual_by_project.sql` ready to run.
+**Course:** ICT404A — Data Warehousing and Mining (GIMPA)  
+**Lecturer:** Dr. Nana Assyne  
+**Group 2:** Rodney Afriyie, Blessed Johnson, Kofi Amoyaw, Peter Asante, Emmanuel Tei  
 
 ---
 
-## Slide-by-Slide Speaker Script
+## 1. Why This Is Strategic (Not Operational)
 
-### Slide 1 — Title & Business Questions (**Rodney**)
-- **What to say:**
-  *"Our project is the Rockshell Project Cost Data Warehouse in Supabase PostgreSQL. We built it to answer two questions: how much each project spent against its approved budget, and how spending splits by cost category. All records are synthetic teaching data."*
-
-### Slide 2 — Star Schema (**Johnson**) *(Covers: "Star schema")*
-- **What to say:**
-  *"We use a Star Schema with one central fact table, `fact_project_cost` (400 expense lines, 1 row = 1 expense), joined directly to three dimensions: `dim_project` (12 projects), `dim_date` (365 days of 2025), and `dim_cost_category` (5 categories). Budgets live in `dim_project`, not the fact table, so budgets are never double-counted."*
-
-### Slide 3 — Architecture & Role Views (**Amoyaw**) *(Covers: "Architecture")*
-- **What to say:**
-  *"Data flows from CSV → staging table `rockshell.stg_expenses` → SQL ETL (`01_extract`, `02_transform`, `03_load`) → Star Schema tables in Supabase → three role-based views (**Executive**, **Finance**, and **Project Manager**) in our live web dashboard."*
-
-### Slide 4 — Sources & ETL Cleaning (**Kofi**) *(Covers: "Sources" & "ETL")*
-- **What to say:**
-  *"Our source is a messy 410-row finance CSV (`Rockshell_Raw_Expenses_for_import.csv`) with 4 date formats, currency text (`GHS`/`₵`), nicknames like `Proj 05`, and 10 faulty rows. Transform SQL cleans 408 formatting issues, filters out the 10 invalid rows with reasons, and loads only the 400 valid expenses."*
-
-### Slide 5 — Quality Checks & Safe Reruns (**Kofi**)
-- **What to say:**
-  *"Our quality script passes 10/10 checks (zero orphans, zero duplicates, zero negative costs). Because `transaction_id` is `UNIQUE` and load uses `ON CONFLICT DO NOTHING`, rerunning the ETL inserts 0 rows and skips all 400 already-loaded rows."*
-
-### Slide 6 — Findings & Live Demo (**Peter**) *(Covers: "Queries sent to the database")*
-1. **State the findings:**
-   *"Total approved budget is GH₵11,426,147.00 and recorded spending is GH₵1,900,433.58 (16.6%). Project `P005` has used 77.5% (`Watch`), and `Utilities` is our largest category at 23.2% (GH₵441,514.65)."*
-2. **Demo Tab 1 (Web App):**
-   - **Executive:** Show the live Supabase badge, click **Refresh**, point out KPIs and `P005` Watch status.
-   - **Finance:** Show category × month matrix, filter **Expense detail**, and scroll to **Rejected rows** (`401`–`410`).
-   - **Project Manager:** Select `P005` to show its running total against the red approved-budget line.
-3. **Demo Tab 2 (Supabase SQL Editor):**
-   - Run `SELECT * FROM rockshell.vw_exec_summary;` (or `05a_budget_vs_actual_by_project.sql`) to prove live queries can be written and sent directly to the database.
-
-### Slides 7 & 8 — Future Improvements & Close (**Rodney**)
-- **What to say:**
-  *"For everyday production use, we proposed a structured entry form with dropdowns plus nightly `pg_cron` ETL so bad data is prevented at entry. Thank you."*
-
----
-
-## Quick Q&A Cheat Sheet
-
-| Lecturer's Question | Your 1-Sentence Answer |
+| Operational System (What We Removed) | Strategic Data Warehouse (What We Built) |
 |---|---|
-| **Why is budget in `dim_project` instead of `fact_project_cost`?** | Fact grain is 1 expense; putting budget on 39 expense rows would multiply a project's budget by 39 when summed. |
-| **Why Star Schema instead of Snowflake?** | Dimensions are small (12 projects, 5 categories, 365 days), so keeping attributes in `dim_project` avoids extra JOINs. |
-| **What if ETL runs twice?** | Nothing duplicates — `transaction_id` is `UNIQUE` and `03_load.sql` uses `ON CONFLICT DO NOTHING`. |
-| **How do you handle dirty data?** | Standardize formatting (dates, currency, nicknames) and reject bad content (`P999`, `2025-02-30`, negative/zero amounts) with reasons. |
-| **Can queries be sent to the database?** | Yes — in Supabase SQL Editor we can run any `SELECT` query against the star tables or the 7 role views. |
+| Individual receipt IDs (`FC00006`) & daily entries | **Portfolio performance** across **Months, Quarters, Locations & Project Types** |
+| Rejected staging rows & clerk entry tracking | **Budget planning, regional allocation, cost concentration & portfolio risk** |
+| Database ER diagram with `PK`, `FK`, `integer/text` | **Conceptual Star Schema** showing **Measures** (`Total Expenditure`, `Average Expenditure`, `Budget Utilization %`, `Share %`) & **Dimension Hierarchies** |
+
+**Core Numbers (Live from Supabase):**
+- **Total Approved Budget:** `GH₵ 11,426,147.00` (12 projects)
+- **Total Expenditure:** `GH₵ 1,900,433.58` (**16.6%** utilization, `GH₵ 9,525,713.42` remaining)
+- **Top Risk Watch:** **`P005` (Commercial, Tema)** at **77.5%** budget utilization (`Watch` status)
+- **Top Cost Drivers:** **`Utilities` (23.2%)** & **`Equipment` (22.0%)** — together **45.2%** of total expenditure
+- **Peak Period:** **Q3 (Jul–Sep)**, peaking in August (`GH₵ 206,550.74`)
+
+---
+
+## 2. Strategic Star Schema (How to Explain It Without PK/FK)
+
+- **Business Process:** Strategic Project Financial Performance.
+- **Grain:** Monthly expenditure summary per **Project** and **Cost Category** (built on clean verified expenses).
+- **Center Fact (`Project Financial Performance`):**
+  - **Measures:** `Total Expenditure (GHS)`, `Average Expenditure (GHS)`, `Expense Frequency`, `Expenditure Share (%)` *(plus derived project KPIs: `Budget Variance`, `Budget Utilization %`)*.
+- **Three Surrounding Dimensions (with Hierarchies):**
+  1. **Time Dimension:** `Year → Quarter → Month`
+  2. **Project Dimension:** `Geographical Location → Project Type → Project Name` *(+ `Approved Budget`, stored once per project so it never double-counts)*
+  3. **Cost Category Dimension:** `Category Name` (`Equipment`, `Transport`, `Utilities`, `Site Administration`, `Permits`)
+
+---
+
+## 3. Ultra-Brief 3-Minute Presentation Script (All 5 Members)
+
+### 1. Rodney Afriyie — Strategic Objective *(25 sec)*
+> *"Good morning. We are Group 2, presenting the Rockshell Strategic Project Cost Data Warehouse in Supabase PostgreSQL. Our objective is to support executive decisions on budget allocation, regional spending, and cost optimization across 12 construction projects using synthetic 2025 coursework data."*
+
+### 2. Blessed Johnson — Conceptual Star Schema & Measures *(30 sec)*
+> *"Our Star Schema models **Project Financial Performance** at the center surrounded by three dimensions: **Time** (`Year → Quarter → Month`), **Project** (`Location → Project Type → Project Name` plus Approved Budget), and **Cost Category**. Our key analytical measures are **Total Expenditure**, **Average Expenditure**, **Expense Frequency**, **Budget Utilization (%)**, and **Cost Share (%)**. Approved budgets stay in the Project dimension so summing expenses never multiplies a project's budget."*
+
+### 3. Kofi Amoyaw — Architecture & Strategic Views *(25 sec)*
+> *"Our architecture flows from messy CSV sources through SQL ETL into our Supabase star schema, where six strategic views calculate portfolio, regional, project-type, quarterly, and cost-driver metrics—feeding our executive web dashboard with zero operational receipt clutter."*
+
+### 4. Emmanuel Tei — ETL & Data Quality *(25 sec + click Run in Supabase)*
+> *"Behind the scenes, our ETL standardizes 408 formatting issues and filters out 10 invalid rows before loading 400 clean expenses. Rerunning `03_load.sql` inserts `0` rows because `transaction_id` is unique, and our 10 quality checks all pass."*
+
+### 5. Peter Asante — Live Strategic Dashboard & Findings *(45 sec)*
+> *(Show **Tab 1: Portfolio Overview**)*  
+> *"On our live dashboard connected to Supabase: total portfolio budget is **GH₵ 11.43M**, total expenditure is **GH₵ 1.90M (16.6% utilized)**, and **P005** in Tema is our priority watch project at **77.5%**."*  
+> *(Click **Location & Type**, then **Trends & Cost Drivers** & toggle Quarterly/Monthly)*  
+> *"We can slice by **Location** and **Project Type**, roll up from **Monthly to Quarterly**, and see that **Utilities (23.2%)** and **Equipment (22.0%)** drive nearly half of all spending—our top targets for cost reduction. Thank you, sir—we are ready for questions."*
+
+---
+
+## 4. Tough Question Cheat Sheet
+
+| Question from Dr. Assyne | Short, Direct Answer |
+|---|---|
+| **Why is this a Data Warehouse and not an operational DB?** | It separates analysis from daily receipt entry, consolidates clean historical facts into a Star Schema, and delivers aggregated strategic views (by quarter, city, project type, and cost driver). |
+| **What are your measures?** | Stored base measure: `actual_cost_ghs`. Derived strategic measures: **Total Expenditure**, **Average Expenditure**, **Expense Frequency**, **Budget Utilization (%)**, **Remaining Budget**, and **Expenditure Share (%)**. |
+| **Why is Approved Budget in the Project dimension?** | A project only has one budget. Storing it on the Project dimension prevents `SUM()` from multiplying the budget across multiple months or categories. |
+| **Can you run live strategic queries against the database?** | Yes — in Supabase SQL Editor we run `SELECT * FROM rockshell.vw_strategic_by_location;` or `vw_strategic_by_type;` directly. |
+
+---
+
+## 5. Copy-Paste Strategic SQL Views (`08_strategic_views.sql`)
+
+Paste this into the **Supabase SQL Editor** to create and run the 6 strategic views live:
+
+```sql
+-- 1. Strategic Portfolio KPIs
+create or replace view rockshell.vw_strategic_portfolio_kpis with (security_invoker = true) as
+with proj_spend as (
+  select p.project_key, p.approved_budget_ghs,
+         coalesce(sum(f.actual_cost_ghs), 0) as actual_spend_ghs,
+         count(f.cost_key) as expense_count
+  from rockshell.dim_project p
+  left join rockshell.fact_project_cost f on f.project_key = p.project_key
+  group by p.project_key, p.approved_budget_ghs
+)
+select round(sum(approved_budget_ghs), 2) as total_budget_ghs,
+       round(sum(actual_spend_ghs), 2) as total_expenditure_ghs,
+       round(sum(approved_budget_ghs) - sum(actual_spend_ghs), 2) as remaining_budget_ghs,
+       round(100.0 * sum(actual_spend_ghs) / nullif(sum(approved_budget_ghs), 0), 1) as budget_utilization_pct,
+       round(sum(actual_spend_ghs) / nullif(sum(expense_count), 0), 2) as avg_cost_per_expense_ghs,
+       count(*) as total_projects,
+       count(*) filter (where (100.0 * actual_spend_ghs / nullif(approved_budget_ghs, 0)) > 80) as at_risk_projects,
+       count(*) filter (where (100.0 * actual_spend_ghs / nullif(approved_budget_ghs, 0)) between 50 and 80) as watch_projects
+from proj_spend;
+
+-- 2. Strategic Project Performance
+create or replace view rockshell.vw_strategic_by_project with (security_invoker = true) as
+with spend as (
+  select project_key, round(sum(actual_cost_ghs), 2) as actual_expenditure_ghs,
+         round(avg(actual_cost_ghs), 2) as avg_expenditure_ghs, count(*) as expense_frequency
+  from rockshell.fact_project_cost group by project_key
+)
+select p.project_name, p.project_type, p.location,
+       round(p.approved_budget_ghs, 2) as approved_budget_ghs,
+       coalesce(s.actual_expenditure_ghs, 0.00) as actual_expenditure_ghs,
+       round(p.approved_budget_ghs - coalesce(s.actual_expenditure_ghs, 0), 2) as budget_variance_ghs,
+       round(100.0 * coalesce(s.actual_expenditure_ghs, 0) / nullif(p.approved_budget_ghs, 0), 1) as budget_utilization_pct,
+       coalesce(s.avg_expenditure_ghs, 0.00) as avg_expenditure_ghs,
+       coalesce(s.expense_frequency, 0) as expense_frequency,
+       case
+         when (100.0 * coalesce(s.actual_expenditure_ghs, 0) / nullif(p.approved_budget_ghs, 0)) > 100 then 'Over Budget'
+         when (100.0 * coalesce(s.actual_expenditure_ghs, 0) / nullif(p.approved_budget_ghs, 0)) > 80 then 'At Risk'
+         when (100.0 * coalesce(s.actual_expenditure_ghs, 0) / nullif(p.approved_budget_ghs, 0)) >= 50 then 'Watch'
+         else 'On Track'
+       end as portfolio_status
+from rockshell.dim_project p
+left join spend s on s.project_key = p.project_key
+order by budget_utilization_pct desc;
+
+-- 3. Strategic Performance by Location
+create or replace view rockshell.vw_strategic_by_location with (security_invoker = true) as
+with proj_spend as (
+  select p.project_key, p.location, p.approved_budget_ghs,
+         coalesce(sum(f.actual_cost_ghs), 0) as spent_ghs, count(f.cost_key) as expense_frequency
+  from rockshell.dim_project p
+  left join rockshell.fact_project_cost f on f.project_key = p.project_key
+  group by p.project_key, p.location, p.approved_budget_ghs
+)
+select location, count(*) as project_count,
+       round(sum(approved_budget_ghs), 2) as approved_budget_ghs,
+       round(sum(spent_ghs), 2) as actual_expenditure_ghs,
+       round(sum(approved_budget_ghs) - sum(spent_ghs), 2) as remaining_budget_ghs,
+       round(100.0 * sum(spent_ghs) / nullif(sum(approved_budget_ghs), 0), 1) as budget_utilization_pct,
+       round(100.0 * sum(spent_ghs) / nullif(sum(sum(spent_ghs)) over (), 0), 1) as share_of_total_spend_pct
+from proj_spend group by location order by actual_expenditure_ghs desc;
+
+-- 4. Strategic Performance by Project Type
+create or replace view rockshell.vw_strategic_by_type with (security_invoker = true) as
+with proj_spend as (
+  select p.project_key, p.project_type, p.approved_budget_ghs,
+         coalesce(sum(f.actual_cost_ghs), 0) as spent_ghs
+  from rockshell.dim_project p
+  left join rockshell.fact_project_cost f on f.project_key = p.project_key
+  group by p.project_key, p.project_type, p.approved_budget_ghs
+)
+select project_type, count(*) as project_count,
+       round(sum(approved_budget_ghs), 2) as approved_budget_ghs,
+       round(sum(spent_ghs), 2) as actual_expenditure_ghs,
+       round(100.0 * sum(spent_ghs) / nullif(sum(approved_budget_ghs), 0), 1) as budget_utilization_pct,
+       round(avg(spent_ghs), 2) as avg_spend_per_project_ghs,
+       round(100.0 * sum(spent_ghs) / nullif(sum(sum(spent_ghs)) over (), 0), 1) as share_of_total_spend_pct
+from proj_spend group by project_type order by actual_expenditure_ghs desc;
+
+-- 5. Strategic Quarterly Roll-Up
+create or replace view rockshell.vw_strategic_quarterly_trend with (security_invoker = true) as
+with q as (
+  select d.year, d.quarter, 'Q' || d.quarter || ' ' || d.year as period_label,
+         round(sum(f.actual_cost_ghs), 2) as actual_expenditure_ghs,
+         round(avg(f.actual_cost_ghs), 2) as avg_expenditure_ghs, count(*) as expense_frequency
+  from rockshell.fact_project_cost f join rockshell.dim_date d on d.date_key = f.date_key
+  group by d.year, d.quarter
+)
+select year, quarter, period_label, actual_expenditure_ghs, avg_expenditure_ghs, expense_frequency,
+       round(sum(actual_expenditure_ghs) over (order by year, quarter), 2) as cumulative_expenditure_ghs,
+       round(100.0 * actual_expenditure_ghs / nullif(sum(actual_expenditure_ghs) over (), 0), 1) as share_of_annual_spend_pct
+from q order by year, quarter;
+
+-- 6. Strategic Cost Drivers
+create or replace view rockshell.vw_strategic_cost_drivers with (security_invoker = true) as
+select c.category_name, round(sum(f.actual_cost_ghs), 2) as actual_expenditure_ghs,
+       round(100.0 * sum(f.actual_cost_ghs) / nullif(sum(sum(f.actual_cost_ghs)) over (), 0), 1) as expenditure_share_pct,
+       round(avg(f.actual_cost_ghs), 2) as avg_cost_per_expense_ghs, count(*) as expense_frequency
+from rockshell.fact_project_cost f
+join rockshell.dim_cost_category c on c.category_key = f.category_key
+group by c.category_key, c.category_name order by actual_expenditure_ghs desc;
+
+-- Live queries to run in class:
+select * from rockshell.vw_strategic_portfolio_kpis;
+select * from rockshell.vw_strategic_by_location;
+select * from rockshell.vw_strategic_by_type;
+select * from rockshell.vw_strategic_quarterly_trend;
+select * from rockshell.vw_strategic_cost_drivers;
+```

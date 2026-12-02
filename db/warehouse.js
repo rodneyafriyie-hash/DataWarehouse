@@ -480,6 +480,27 @@ function createWarehouse() {
       return { ...row, risk, prescriptive_action: action };
     });
 
+    const strategicCube = db.prepare(`
+      select d.year,
+             d.quarter,
+             d.month,
+             p.project_id,
+             p.project_name,
+             p.project_type,
+             p.location,
+             round(p.approved_budget_ghs, 2) as approved_budget_ghs,
+             c.category_id,
+             c.category_name,
+             round(sum(f.actual_cost_ghs), 2) as spend_ghs,
+             count(*) as expense_count
+      from fact_project_cost f
+      join dim_project p on p.project_key = f.project_key
+      join dim_date d on d.date_key = f.date_key
+      join dim_cost_category c on c.category_key = f.category_key
+      group by d.year, d.quarter, d.month, p.project_key, c.category_key
+      order by d.year, d.month, p.project_id, c.category_name
+    `).all();
+
     const tableCounts = {
       dim_project: db.prepare('select count(*) as c from dim_project').get().c,
       dim_date: db.prepare('select count(*) as c from dim_date').get().c,
@@ -508,6 +529,8 @@ function createWarehouse() {
       finance_rejects: financeRejects,
       pm_rows: pmRows,
       predictive,
+      strategic_cube: strategicCube,
+      strategic_projects: execSummary,
     };
   }
 
